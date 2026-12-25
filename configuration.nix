@@ -16,13 +16,46 @@
     powerOnBoot = true;
   };
 
+  # Allows me to control fan speed (needs reboot)
+  boot.extraModprobeConfig = ''
+    options thinkpad_acpi fan_control=1
+  '';
+
+  # allows me to not type nix develop each time i get into a flake directory for working on a project.
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+
+    enableBashIntegration = true;
+  };
+
+  programs.gpu-screen-recorder.enable = true;
 
   # Trying to fix the crash happening when kate tries to show a file picker
   ## ---> Started using "rofi -show drun" which did not crash kate when trying to open a file. only dms application launcher did it.
-  #environment.sessionVariables = {
-  #  QT_USE_PORTAL = "0";
-  #};
+
+  environment.sessionVariables = {
+    LIBVA_DRIVER_NAME = "iHD";
+  };
   
+  # Make Nomacs visible in "open with" dialogue boxes in file managers
+  xdg.mime = {
+    enable = true;
+    defaultApplications = {
+      "image/*" = "nomacs.desktop";
+    };
+  };
+
+  xdg.portal = {
+    enable = true;
+    extraPortals = with pkgs; [
+      xdg-desktop-portal-gnome
+      xdg-desktop-portal-gtk
+    ];
+  };
+
+
+
 
   # Ensure Qt applications integrate smoothly with your desktop
   qt = {
@@ -39,11 +72,17 @@
   # Enabling Flakes
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
+
+
   # using ibus input method, it has a built-in emoji input
   i18n.inputMethod = {
     type = "ibus";
     enable = true;
     ibus.waylandFrontend = true;
+    ibus.engines = with pkgs.ibus-engines; [
+      m17n
+    ];
+
   };
 
   fonts = {
@@ -51,6 +90,8 @@
       noto-fonts
       noto-fonts-color-emoji
       nerd-fonts.jetbrains-mono
+      noto-fonts-cjk-sans
+
     ];
 
     fontconfig = {
@@ -63,6 +104,9 @@
       };
     };
   };
+
+  hardware.uinput.enable = true;
+
 
 
   console = {
@@ -106,7 +150,7 @@
   users.users = {
     krishna = {
       isNormalUser = true;
-      extraGroups = [ "wheel" "ydotool" "input" "greeter" ]; # Enable ‘sudo’ for the user.
+      extraGroups = [ "wheel" "ydotool" "input" "greeter" "uinput" ]; # Enable ‘sudo’ for the user.
       packages = with pkgs; [
         ## user specific packages
       ];
@@ -138,6 +182,7 @@
       vulkan-loader
       vulkan-validation-layers
       vulkan-extension-layer
+      intel-media-driver
     ];
 
     extraPackages32 = with pkgs.pkgsi686Linux; [
